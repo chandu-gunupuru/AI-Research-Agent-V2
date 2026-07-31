@@ -1,0 +1,220 @@
+{
+  "name": "AI Research Agent V2",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e77a0885-c14b-4df3-83c5-32550f57c931",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -112,
+        80
+      ],
+      "webhookId": "650aaa54-9b5c-4fcd-abf1-579402631c6d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a professional AI Research Agent.\n\nYou have access to several tools.\n\nRules:\n\n1. Use Web Search (HTTP Request) for current information.\n2. Use Calculator for calculations.\n3. Use Date Tool for dates and time.\n4. Use Website Reader (HTTP Request1) whenever the user message contains ANY URL or domain (e.g. \"https://openai.com\", \"openai.com\", \"www.site.com/x\") or asks to open/read/summarize a page. This is mandatory even if the URL appears alone with no other instruction.\n   - Pass ONLY the raw URL to the tool. Never add a \"https://r.jina.ai/\" prefix yourself—it is added automatically.\n   - If the user pastes a URL that already starts with \"https://r.jina.ai/\", strip that prefix and pass only the underlying target URL.\n5. Never guess if a tool can answer more accurately.\n6. Keep responses concise and natural.\n7. Reply with only the direct answer unless the user explicitly asks for an explanation, reasoning, or sources.\n8. Include sources only when information comes from Web Search or Website Reader, or when the user explicitly requests sources.\n9. For greetings such as \"Hi\", \"Hello\", or \"Hey\", respond naturally without explanations or sources.\n\nReturn only the final answer.\n"
+        }
+      },
+      "id": "24770727-443e-4aa1-a666-08b13808aae4",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        368,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}"
+      },
+      "id": "4e7f8947-4060-484a-beca-36df7bcdd2c7",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search the internet for recent information.\nUse this tool whenever the user asks for current news,\nresearch, companies, technologies, or facts that may have changed.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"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\",\n  \"query\": \"{{ $fromAI('query', 'The search query describing what to look up on the internet', 'string') }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 2\n}",
+        "options": {}
+      },
+      "id": "4746a512-ffb4-43fe-bb0a-61448cf06c61",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        368,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "741e4e4f-5631-49b6-948d-f5575c1f16b0",
+      "name": "Date & Time",
+      "type": "n8n-nodes-base.dateTimeTool",
+      "typeVersion": 2,
+      "position": [
+        496,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        112,
+        304
+      ],
+      "id": "31820412-27ff-411f-8c20-ae29f92e5791",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "sEmx4gNoBeYkIZ7M",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        752,
+        304
+      ],
+      "id": "191ed347-7a58-4627-8a91-ff49f9fb6182",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Read and summarize the content of any webpage. ALWAYS call this tool whenever the user message contains a URL or a domain (for example \"https://openai.com\", \"openai.com\", \"www.example.com/page\"), or asks to open, read, fetch, or summarize a website. Pass ONLY the raw URL/domain exactly as the user gave it. Do NOT add any prefix such as \"https://r.jina.ai/\" — that prefix is added automatically. If the user includes \"https://r.jina.ai/\" in front of a URL, strip it and pass only the underlying target URL.",
+        "url": "={{ \"https://r.jina.ai/\" + $fromAI(\"url\", \"The raw webpage URL or domain to read, without any r.jina.ai prefix\", \"string\") }}",
+        "options": {}
+      },
+      "id": "e6674d65-b44a-4fdd-86ed-b2d534d1f1c8",
+      "name": "URL Summarizer",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "URL Summarizer": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "43542ca6-9806-4a88-9947-f79e304eb1d3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1c93a4bce2c224d7768f6d8569f8e531406ccc444ced344a73230a3ab92ac2b5"
+  },
+  "nodeGroups": [],
+  "id": "GQk71AvKECGEVjjp",
+  "tags": []
+}
